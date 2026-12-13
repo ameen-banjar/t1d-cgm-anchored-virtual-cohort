@@ -2,7 +2,7 @@
 Revision analysis R2-7: adult-only virtual library.
 
 Runs matching and whole-day TOST using only the 10 adult Simglucose base
-subjects (60 profiles) and compares results against the full-library run.
+subjects (50 profiles) and compares results against the full-library run.
 Also re-runs the base-subject-level bootstrap (R1-2) for both libraries.
 """
 from __future__ import annotations
@@ -22,6 +22,7 @@ from t1d_virtual_cohort.statistics import cluster_bootstrap_mean_ci, paired_tost
 VIRTUAL_SUMMARY = ROOT / "data/derived/virtual_profile_summary.csv"
 REAL_SUMMARY    = ROOT / "data/raw/real_summary.csv"
 OUTPUT_DIR      = ROOT / "outputs/revision"
+PRIVATE_DIR     = ROOT / "outputs/private"
 
 FEATURES = ["mean_glucose_mgdl", "cv_percent", "tir_percent"]
 
@@ -98,22 +99,22 @@ def main() -> None:
     # add base-subject column (strip scenario suffix)
     virtual["base_subject"] = virtual["virtual_id"]
 
-    # --- Full library (180 profiles) ---
+    # --- Full library (150 profiles) ---
     matches_full = match_members(real, virtual, FEATURES)
     matches_full["base_subject"] = matches_full["virtual_id"]
     table_full = tost_table(matches_full, "base_subject")
-    table_full.insert(0, "library", "full_180")
+    table_full.insert(0, "library", "full_150")
 
     selected_full   = matches_full["member_key"].nunique()
     base_full       = matches_full["virtual_id"].nunique()
     mean_dist_full  = matches_full["distance"].mean()
 
-    # --- Adult-only library (60 profiles) ---
+    # --- Adult-only library (50 profiles) ---
     virtual_adult = virtual[virtual["virtual_id"].str.startswith("adult")].copy()
     matches_adult = match_members(real, virtual_adult, FEATURES)
     matches_adult["base_subject"] = matches_adult["virtual_id"]
     table_adult = tost_table(matches_adult, "base_subject")
-    table_adult.insert(0, "library", "adult_60")
+    table_adult.insert(0, "library", "adult_50")
 
     selected_adult  = matches_adult["member_key"].nunique()
     base_adult      = matches_adult["virtual_id"].nunique()
@@ -123,19 +124,20 @@ def main() -> None:
     combined = pd.concat([table_full, table_adult], ignore_index=True)
     combined.to_csv(OUTPUT_DIR / "adult_vs_full_equivalence.csv", index=False)
 
-    matches_full.to_csv(OUTPUT_DIR / "matches_full_180.csv", index=False)
-    matches_adult.to_csv(OUTPUT_DIR / "matches_adult_60.csv", index=False)
+    PRIVATE_DIR.mkdir(parents=True, exist_ok=True)  # participant-level: never committed
+    matches_full.to_csv(PRIVATE_DIR / "matches_full_library.csv", index=False)
+    matches_adult.to_csv(PRIVATE_DIR / "matches_adult_library.csv", index=False)
 
     print("=" * 70)
     print("ADULT-ONLY vs FULL-LIBRARY COMPARISON (R2-7 + R1-2)")
     print("=" * 70)
 
-    print(f"\nFull library  (180): {selected_full} unique profiles, "
+    print(f"\nFull library  (150): {selected_full} unique profiles, "
           f"{base_full} unique base subjects, mean dist {mean_dist_full:.4f}")
-    print(f"Adult library  (60): {selected_adult} unique profiles, "
+    print(f"Adult library  (50): {selected_adult} unique profiles, "
           f"{base_adult} unique base subjects, mean dist {mean_dist_adult:.4f}")
 
-    for library_label, table in [("FULL 180", table_full), ("ADULT-ONLY 60", table_adult)]:
+    for library_label, table in [("FULL 150", table_full), ("ADULT-ONLY 50", table_adult)]:
         print(f"\n--- {library_label} ---")
         print(f"{'Metric':<22} {'Bias':>6}  {'TOST CI':>16}  "
               f"{'Member-boot CI':>18}  {'Base-boot CI':>18}  {'Verdict(base)':>22}")

@@ -13,11 +13,12 @@ shift in mean bias, or a verdict reversal), we update the primary analysis.
 import sys
 import pandas as pd
 import numpy as np
+import os
 from pathlib import Path
 
 # --- paths ---
-ROOT = Path("/Users/abanjar/Desktop/1st Papre Archive/Submission_Package/t1d_cgm_anchored_virtual_cohort_Q1")
-TRACE_DIR = Path("/Users/abanjar/Here/First paper copy/RL_By_Patient")
+ROOT = Path(__file__).resolve().parents[3]
+TRACE_DIR = Path(os.environ.get("REAL_TRACES", ROOT / "data/raw/real_cgm"))
 DIURNAL_PRIVATE = ROOT / "outputs/private/diurnal_subject_level.csv"
 
 # --- risk function (mirrors src/t1d_virtual_cohort/metrics.py) ---
@@ -175,7 +176,9 @@ lo, hi = tost_90ci(df['reg_bias_noct_lbgi'])
 print(f"Reg  noct LBGI: [{lo:.3f}, {hi:.3f}], margin=±1.0, equiv={lo > -1 and hi < 1}")
 
 # ── Save results ─────────────────────────────────────────────────────────────
-out_path = ROOT / "outputs/revision/libre_scan_sensitivity.csv"
+# Participant-level output: private, never committed
+out_path = ROOT / "outputs/private/libre_scan_sensitivity.csv"
+out_path.parent.mkdir(parents=True, exist_ok=True)
 df.to_csv(out_path, index=False)
 print(f"\nSaved: {out_path}")
 print(f"N subjects analysed: {len(df)}")

@@ -36,7 +36,7 @@ def summarize_glucose(glucose_mgdl) -> dict[str, float]:
             "hbgi": np.nan,
         }
     mean = float(glucose.mean())
-    sd = float(glucose.std(ddof=1))
+    sd = float(glucose.std(ddof=0))  # population SD (1/n), as in the paper
     lbgi, hbgi = risk_indices(glucose)
     return {
         "mean_glucose_mgdl": mean,

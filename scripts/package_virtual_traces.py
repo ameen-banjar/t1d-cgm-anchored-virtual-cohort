@@ -11,7 +11,7 @@ import tarfile
 from pathlib import Path
 
 
-EXPECTED_TRACES = 180
+EXPECTED_TRACES = 150  # 30 base physiologies x 5 dosing families (V05 = V03, not retained)
 
 
 def _sha256(path: Path) -> str:

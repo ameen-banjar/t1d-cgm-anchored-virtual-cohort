@@ -2,16 +2,16 @@
 Revision R1-10: repeated 5-fold × 10-rep cross-validation of temporal matching.
 
 For each fold-repetition:
-1. Fit MinMax scaler on training-fold real subjects + full 180-profile virtual library.
+1. Fit MinMax scaler on training-fold real subjects + full 150-profile virtual library.
 2. Select best candidate feature set on training fold (minimise sum of
    absolute nocturnal+dawn HBGI and LBGI biases after division by margins).
 3. Freeze selection; evaluate on held-out fold, re-matching each held-out
-   participant against the complete 180-profile library.
+   participant against the complete 150-profile library.
 4. Report distributions across 50 fold-rep combinations.
 
-Virtual-library scope: all 180 profiles (30 base subjects × 6 scenarios).
+Virtual-library scope: all 150 profiles (30 base subjects × 5 dosing families).
 Whole-day metrics come from data/derived/virtual_profile_summary.csv.
-Nocturnal/dawn metrics come from outputs/revision/virtual_temporal_all180.csv
+Nocturnal/dawn metrics come from outputs/revision/virtual_temporal_library.csv
 (pre-computed from virtual traces in one pass).
 """
 from __future__ import annotations
@@ -31,7 +31,7 @@ from t1d_virtual_cohort.statistics import paired_tost, cluster_bootstrap_mean_ci
 DIURNAL    = ROOT / "outputs/private/diurnal_subject_level.csv"
 MATCHES    = ROOT / "outputs/private/matches_3d.csv"
 VIRT_WDAY  = ROOT / "data/derived/virtual_profile_summary.csv"
-VIRT_TEMP  = ROOT / "outputs/revision/virtual_temporal_all180.csv"
+VIRT_TEMP  = ROOT / "outputs/revision/virtual_temporal_library.csv"
 OUTPUT_DIR = ROOT / "outputs/revision"
 
 MARGINS = {"nocturnal_lbgi": 1.0, "nocturnal_hbgi": 2.0,
@@ -109,7 +109,7 @@ def main() -> None:
         if real_col in qual.columns:
             qual[col] = qual[real_col]
 
-    # ── 2. Build virtual library from all 180 profiles ─────────────────────
+    # ── 2. Build virtual library from all 150 profiles ─────────────────────
     virt_wday = pd.read_csv(VIRT_WDAY)
     virt_wday["member_key"] = (virt_wday["virtual_id"].astype(str)
                                + "|"
@@ -153,7 +153,7 @@ def main() -> None:
                 best_name = "baseline_3d"
             selected_counts[best_name] += 1
 
-            # Evaluate on held-out fold (re-match against full 180-profile library)
+            # Evaluate on held-out fold (re-match against full 150-profile library)
             heldout = _match_and_score(train, test, virtual, CANDS[best_name])
 
             row = {"rep": rep, "fold": fold, "selected_model": best_name,
@@ -166,14 +166,14 @@ def main() -> None:
 
     # ── 4. Summary ─────────────────────────────────────────────────────────
     print("\nREPEATED 5-FOLD CV — TEMPORAL MATCHING (10 reps = 50 evaluations)")
-    print("Virtual-library scope: all 180 profiles")
+    print("Virtual-library scope: all 150 profiles")
     print("=" * 70)
 
     print("\nModel selection frequency (across 50 fold-reps):")
     for name, count in sorted(selected_counts.items(), key=lambda x: -x[1]):
         print(f"  {name:<28} {count:>3}/50 ({count/50*100:.0f}%)")
 
-    print("\nHeld-out bias distributions (re-matched against full 180-profile library):")
+    print("\nHeld-out bias distributions (re-matched against full 150-profile library):")
     print(f"{'Metric':<22} {'Median':>8} {'IQR':>16} {'p5–p95':>18} {'Margin':>8}")
     for metric, margin in MARGINS.items():
         col = f"bias_{metric}"

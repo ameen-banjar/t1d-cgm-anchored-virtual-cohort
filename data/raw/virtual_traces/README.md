@@ -1,6 +1,6 @@
 # Virtual traces
 
-Place the six scenario folders containing the 180 Simglucose CSV traces
+Place the five dosing-family folders containing the 150 Simglucose CSV traces
 under this directory. The pipeline recursively indexes the files by virtual
 subject identifier and scenario folder.
 

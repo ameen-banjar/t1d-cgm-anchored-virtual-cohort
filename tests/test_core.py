@@ -127,12 +127,20 @@ class CoreTests(unittest.TestCase):
     def test_committed_virtual_cohort_is_simulator_only_and_portable(self):
         path = Path(__file__).parents[1] / "data/derived/virtual_profile_summary.csv"
         cohort = pd.read_csv(path)
-        self.assertEqual(len(cohort), 180)
+        self.assertEqual(len(cohort), 150)
         self.assertEqual(cohort["virtual_id"].nunique(), 30)
-        self.assertEqual(cohort["scenario"].nunique(), 6)
+        self.assertEqual(cohort["scenario"].nunique(), 5)
+        self.assertFalse(cohort["scenario"].str.startswith("V05").any())
+        features = ["mean_glucose_mgdl", "cv_percent", "tir_percent"]
+        self.assertFalse(cohort.duplicated(features).any())
         self.assertNotIn("subject_id", cohort.columns)
         self.assertNotIn("trace_path", cohort.columns)
         self.assertNotIn("File_Path", cohort.columns)
+
+    def test_cv_uses_population_standard_deviation(self):
+        from t1d_virtual_cohort.metrics import summarize_glucose
+        glucose = [100.0, 200.0]
+        self.assertAlmostEqual(summarize_glucose(glucose)["cv_percent"], 100 * 50 / 150)
 
 
 if __name__ == "__main__":

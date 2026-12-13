@@ -6,7 +6,7 @@ and reports 90% CI for mean difference, then compares with existing
 member-cluster CI and TOST CI to produce a three-way final verdict.
 
 Inputs:
-  outputs/revision/matches_full_180.csv  (has base_subject column)
+  outputs/private/matches_full_library.csv  (has base_subject column)
 
 Outputs:
   outputs/revision/base_physiology_bootstrap.csv
@@ -21,7 +21,7 @@ import pandas as pd
 
 PROJECT = Path(__file__).resolve().parents[1]
 
-MATCHES_FILE = PROJECT / "outputs/revision/matches_full_180.csv"
+MATCHES_FILE = PROJECT / "outputs/private/matches_full_library.csv"
 OUTPUT_FILE  = PROJECT / "outputs/revision/base_physiology_bootstrap.csv"
 
 MARGINS = {

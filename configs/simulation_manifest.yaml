@@ -3,8 +3,8 @@
 # CGM-Anchored Virtual Cohort for T1D
 # ============================================================
 # This file documents every parameter used to generate the
-# 180-member virtual library (30 base × 6 scenarios).
-# Addresses Reviewer 1 comment 5.
+# 150-member virtual library (30 base physiologies x 5 dosing families).
+# v0.2.2: corrected to the design that was simulated (see CHANGELOG.md).
 
 simulator:
   package: simglucose
@@ -41,9 +41,10 @@ sensor:
   noise_reference: "Breton M, Kovatchev B. J Diabetes Sci Technol 2008"
   glucose_range_mgdl: [39, 600]
   notes: >
-    Sensor noise interpolated from 15-min AR(1) model to 3-min
-    resolution via cubic spline. Output resampled to 15-min for
-    comparison with Granada (15-min nominal) and 5-min for Manchester.
+    Virtual traces are used at the native 3-min step for all analyses
+    (Granada and T1D-UOM); they are not resampled. A sensitivity analysis
+    recomputes the virtual metrics from one reading per 15-min slot
+    (scripts/revision_r2_supplementary.py).
 
 pump:
   name: Cozmo
@@ -54,12 +55,12 @@ pump:
 
 controller:
   type: Basal-Bolus (BBController)
-  basal_rule: "u2ss * BW / 6000   [U/min]  (steady-state open-loop basal)"
-  bolus_rule: >
-    bolus [U] = (meal_g / CR) + max(0, glucose - target) / CF
-    where CR and CF are patient-specific from Quest.csv.
-    Bolus is administered as a rate over one sample_time step.
-    Correction bolus triggered only when glucose > 150 mg/dL.
+  basal_rule: "u2ss * BW / 6000   [U/min]  (Simglucose default; identical in all families)"
+  reference_tdd: "TDD_ref = 0.55 U/kg x BW"
+  family_tdd: "TDD_m = m x TDD_ref  (m = family multiplier, see scenarios)"
+  carbohydrate_ratio: "CR = 500 / TDD_m  [g/U]"
+  correction_factor: "CF = 1800 / TDD_m  [mg/dL per U]"
+  bolus_rule: "bolus [U] = CHO / CR + max(0, glucose - 150) / CF"
   target_glucose_mgdl: 150
   meal_announcement: perfect (announced meals at time of eating)
   hypoglycaemia_rescue: none
@@ -69,7 +70,7 @@ simulation:
   simulation_days: 90
   total_simulated_days_per_profile: 90
   realizations_per_profile: 1
-  meal_schedule: RandomScenario (stochastic, synchronized seed per scenario family)
+  meal_schedule: RandomScenario (fixed seed per base physiology; identical meals in all families)
   meal_timing:
     breakfast:  "05:00–09:00 (mu=07:00, sigma=60 min), P=0.95"
     snack1:     "09:00–10:00 (mu=09:30, sigma=30 min), P=0.30"
@@ -84,70 +85,34 @@ simulation:
     dinner:     "N(80, 10), truncated > 0"
 
 scenarios:
-  n_families: 6
+  n_families: 5
   description: >
-    Each base subject is simulated under 6 treatment-conditioned scenarios.
-    Multipliers are relative to the base subject's reference regimen.
-    A synchronized stochastic meal seed is used across all 6 variants of
-    the same base subject so that meal timing/size differences are not a
-    confound between scenarios.
+    Each base physiology is simulated under five dosing families. All
+    families use the same default basal rate and the same meal schedule;
+    they differ only in the meal-bolus multiplier m applied to the reference
+    total daily dose before the 500 and 1800 rules. A sixth configuration
+    (V05) produced simulation inputs identical to V03 and is not retained.
   families:
-    V01:
-      label: Reference dosing
-      basal_multiplier: 1.00
-      bolus_cf_multiplier: 1.00
-      variability: standard
-    V02:
-      label: Safety-tuned dosing
-      basal_multiplier: 0.90
-      bolus_cf_multiplier: 1.05
-      variability: standard
-    V03:
-      label: Hypoglycaemic stress
-      basal_multiplier: 1.20
-      bolus_cf_multiplier: 1.15
-      variability: standard
-    V04:
-      label: Hyperglycaemic stress
-      basal_multiplier: 0.75
-      bolus_cf_multiplier: 0.85
-      variability: standard
-    V05:
-      label: Increased variability
-      basal_multiplier: 1.00
-      bolus_cf_multiplier: 1.00
-      variability: stochastic_high
-      notes: Stochastic meal-size sigma increased
-    V06:
-      label: Reduced variability
-      basal_multiplier: 1.00
-      bolus_cf_multiplier: 1.00
-      variability: stochastic_low
-      notes: Stochastic meal-size sigma decreased
+    V01: {label: Reference dosing,      m: 1.00, tdd_U_per_kg: 0.55}
+    V02: {label: Safety-tuned dosing,   m: 0.91, tdd_U_per_kg: 0.50}
+    V03: {label: Hypoglycemic stress,   m: 1.40, tdd_U_per_kg: 0.77}
+    V04: {label: Hyperglycemic stress,  m: 0.60, tdd_U_per_kg: 0.33}
+    V06: {label: Reduced bolus,         m: 0.80, tdd_U_per_kg: 0.44}
 
 library:
   primary:
-    label: full_180
+    label: full_150
     base_subjects: 30
-    scenarios_per_subject: 6
-    total_profiles: 180
+    families_per_subject: 5
+    total_profiles: 150
     age_groups: [adults, adolescents, children]
-    rationale: >
-      Phenotypic diversity across simulator age classes is necessary
-      for adequate real-participant coverage. An adult-only sensitivity
-      (n=60) produced whole-day equivalence failure in 6/8 metrics
-      (mean distance 0.213), confirming that the physiological parameter
-      range spanned by adolescent and child virtual subjects is needed
-      to represent adult T1D phenotypic heterogeneity in the Granada cohort.
   sensitivity:
-    label: adult_60
-    base_subjects: 10
-    scenarios_per_subject: 6
-    total_profiles: 60
-    age_groups: [adults]
-    rationale: >
-      Motivated by Reviewer 2 comment 7. Run as a sensitivity analysis
-      to quantify the impact of restricting to adult-labelled subjects.
+    - {label: adult_50, base_subjects: 10, total_profiles: 50, age_groups: [adults]}
+    - {label: adult_adolescent_100, base_subjects: 20, total_profiles: 100, age_groups: [adults, adolescents]}
+  note: >
+    With one shared min-max scaler, the adult-only library reached 1/3
+    Level-1 and 2/4 Level-2 equivalence, and the adult-plus-adolescent
+    library 2/3 and 3/4 (scripts/revision_r2_baselines.py).
 
 known_structural_limitations:
   - "No circadian variation in insulin sensitivity (UVA/Padova 2008 limitation)"
@@ -164,14 +129,9 @@ known_structural_limitations:
 
 reproducibility:
   seed_strategy: >
-    For each base subject, a single fixed integer seed derived from the
-    subject index (1–30) is used for the stochastic meal schedule
-    (RandomScenario). This seed is held constant across all six scenario
-    variants of that subject, ensuring that meal timing and the base random
-    realization are identical across V01–V06 for the same individual.
-    The only between-scenario variation in the meal model is the meal-size
-    sigma preset (standard for V01–V04; stochastic_high for V05; stochastic_low
-    for V06). This design isolates the effect of the dosing/variability
-    specification from meal-schedule sampling noise.
+    For each base physiology, one fixed integer seed derived from the subject
+    index (1-30) drives the stochastic meal schedule (RandomScenario). The
+    seed is the same in all five families, so meal times and amounts are
+    identical across families of the same base physiology.
   environment_file: environment.yml
   entry_point: "bash scripts/run_full_analysis.sh"

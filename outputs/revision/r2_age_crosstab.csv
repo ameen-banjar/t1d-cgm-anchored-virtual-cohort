@@ -1,0 +1,4 @@
+real_group,adolescent,adult,child,All
+adolescent (13-17),21,0,24,45
+adult (>=18),329,27,318,674
+All,350,27,342,719

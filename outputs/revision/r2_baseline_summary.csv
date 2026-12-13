@@ -1,0 +1,10 @@
+method,L1,L2,mean_dist_3d,unique_profiles
+B1 mean only,1,3,0.21,111.0
+B2 mean+CV,2,4,0.085,72.0
+B3 mean+TIR,2,3,0.127,89.0
+B4 mean+CV+TIR (proposed),3,4,0.057,72.0
+B5 adult-only (50),1,2,0.15,22.0
+B6 adult+adolescent (100),2,3,0.075,50.0
+B4 capacity <=10/profile,2,4,0.1,94.0
+M0 unmatched centroid,0,0,0.206,1.0
+Random (median 50 seeds),0,0,,
