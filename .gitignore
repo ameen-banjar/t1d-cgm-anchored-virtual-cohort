@@ -38,3 +38,8 @@ jbhi-consent_form_filled.pdf
 
 # Submission package (tracked locally, not for public repo)
 JBHI_Resubmission_v02/
+
+# Participant-level outputs (T1DiabetesGranada data-use agreement): never commit
+outputs/revision/matches_*.csv
+outputs/revision/libre_scan_sensitivity.csv
+outputs/revision/*_subject*.csv
